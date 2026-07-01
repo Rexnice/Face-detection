@@ -27,7 +27,7 @@ def main(model_path=MODELS_DIR / "emotion_best.keras"):
     y_true, y_pred = [], []
     for images, labels in test_ds:
         probs = model.predict(images, verbose=0)
-        y_true.extend(labels.numpy())
+        y_true.extend(np.argmax(labels.numpy(), axis=1))
         y_pred.extend(np.argmax(probs, axis=1))
 
     print(classification_report(y_true, y_pred, target_names=class_names, digits=3))

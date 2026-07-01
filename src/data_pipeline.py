@@ -79,6 +79,9 @@ def load_datasets(data_dir=RAW_DIR, batch_size=BATCH_SIZE):
     train_dir = data_dir / "train"
     test_dir = data_dir / "test"
 
+    # label_mode="categorical" (one-hot) rather than "int": Keras's
+    # label-smoothing support only exists on CategoricalCrossentropy, not
+    # SparseCategoricalCrossentropy.
     train_ds = tf.keras.utils.image_dataset_from_directory(
         train_dir,
         validation_split=VALIDATION_SPLIT,
@@ -87,7 +90,7 @@ def load_datasets(data_dir=RAW_DIR, batch_size=BATCH_SIZE):
         color_mode="grayscale",
         image_size=IMAGE_SIZE,
         batch_size=batch_size,
-        label_mode="int",
+        label_mode="categorical",
     )
     val_ds = tf.keras.utils.image_dataset_from_directory(
         train_dir,
@@ -97,14 +100,14 @@ def load_datasets(data_dir=RAW_DIR, batch_size=BATCH_SIZE):
         color_mode="grayscale",
         image_size=IMAGE_SIZE,
         batch_size=batch_size,
-        label_mode="int",
+        label_mode="categorical",
     )
     test_ds = tf.keras.utils.image_dataset_from_directory(
         test_dir,
         color_mode="grayscale",
         image_size=IMAGE_SIZE,
         batch_size=batch_size,
-        label_mode="int",
+        label_mode="categorical",
         shuffle=False,
     )
 

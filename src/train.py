@@ -32,7 +32,7 @@ def main(epochs, batch_size, learning_rate):
     model = build_model()
     model.compile(
         optimizer=tf.keras.optimizers.AdamW(learning_rate=learning_rate, weight_decay=1e-4),
-        loss=tf.keras.losses.SparseCategoricalCrossentropy(label_smoothing=0.1),
+        loss=tf.keras.losses.CategoricalCrossentropy(label_smoothing=0.1),
         metrics=["accuracy"],
     )
     model.summary()
