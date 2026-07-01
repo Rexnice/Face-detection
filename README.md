@@ -128,18 +128,27 @@ Prints a per-class precision/recall/F1 report and saves
 collapse (e.g. the model never predicting `disgust`) — the confusion
 matrix is the actual gate checked before moving to deployment.
 
-## 7. Export to TFLite (`src/export_tflite.py`)
+## 7. Export to TFLite (`src/export_tflite.py`) — optional, currently broken on this machine
 
 ```
 python export_tflite.py
 ```
 
-Converts the best Keras checkpoint to a **float16-quantized `.tflite`**
-model. Float16 roughly halves model size and speeds up CPU inference
-versus the raw float32 Keras model, with negligible accuracy loss — unlike
-int8 quantization, which needs a calibration dataset and risks accuracy
-loss on a low-resolution task like this one. This is the model the
-real-time app actually loads.
+Intended to convert the best Keras checkpoint to a **float16-quantized
+`.tflite`** model — float16 roughly halves model size and speeds up CPU
+inference versus the raw float32 Keras model, with negligible accuracy
+loss (unlike int8 quantization, which needs a calibration dataset and
+risks accuracy loss on a low-resolution task like this one).
+
+**Known issue**: on this machine, `tf.lite.TFLiteConverter` crashes with an
+LLVM `missing attribute 'value'` error on *any* Keras model, including
+trivial ones — confirmed to be a bug in the `tensorflow==2.16.2`
+macOS-x86_64 wheel's TFLite converter itself (reproduced even after a
+clean reinstall), not something fixable from application code. At 58K
+parameters the plain Keras model is still fast enough for real-time CPU
+inference, so `realtime_app.py` falls back to loading `emotion_final.keras`
+directly when no `.tflite` file is present. Revisit this on a machine/TF
+version where the converter works if the speed-up becomes worthwhile.
 
 ## 8. Face detection (`src/face_detector.py`)
 

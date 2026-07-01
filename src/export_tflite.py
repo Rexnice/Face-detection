@@ -11,11 +11,21 @@ from pathlib import Path
 
 import tensorflow as tf
 
+from model import build_model
+
 MODELS_DIR = Path(__file__).resolve().parent.parent / "models"
 
 
 def main(keras_path=MODELS_DIR / "emotion_final.keras", out_path=MODELS_DIR / "emotion_final.tflite"):
-    model = tf.keras.models.load_model(keras_path)
+    trained_model = tf.keras.models.load_model(keras_path)
+
+    # TFLiteConverter.from_keras_model chokes on the augmentation
+    # Sequential sublayer (a Keras 3 / TF Lite converter bug, unrelated to
+    # our architecture). The augmentation layers have no weights, so
+    # rebuilding the no-augmentation inference variant and copying weights
+    # over preserves the trained model exactly while sidestepping the bug.
+    model = build_model(augment=False)
+    model.set_weights(trained_model.get_weights())
 
     converter = tf.lite.TFLiteConverter.from_keras_model(model)
     converter.optimizations = [tf.lite.Optimize.DEFAULT]

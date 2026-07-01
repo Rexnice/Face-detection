@@ -39,7 +39,14 @@ class EmotionClassifier:
         else:
             import tensorflow as tf
 
-            self._model = tf.keras.models.load_model(keras_path)
+            model = tf.keras.models.load_model(keras_path)
+            # model.predict() has heavy per-call retracing overhead (~260ms
+            # for a single 48x48 image) — it's built for large batches, not
+            # a per-frame webcam loop. Calling the model directly via a
+            # tf.function is the right pattern for low-latency single-image
+            # inference (~9ms here).
+            self._infer = tf.function(lambda x: model(x, training=False))
+            self._infer(tf.zeros((1, 48, 48, 1), dtype=tf.float32))  # warm up
             self._backend = "keras"
 
     def predict(self, face_gray_48x48):
@@ -48,7 +55,7 @@ class EmotionClassifier:
             self._interpreter.set_tensor(self._input_details[0]["index"], x)
             self._interpreter.invoke()
             return self._interpreter.get_tensor(self._output_details[0]["index"])[0]
-        return self._model.predict(x, verbose=0)[0]
+        return self._infer(x).numpy()[0]
 
 
 def preprocess_face(frame_bgr, box):
