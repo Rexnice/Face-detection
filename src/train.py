@@ -21,7 +21,7 @@ MODELS_DIR = Path(__file__).resolve().parent.parent / "models"
 LOGS_DIR = Path(__file__).resolve().parent.parent / "logs"
 
 
-def main(epochs, batch_size, learning_rate):
+def main(epochs, batch_size, learning_rate, resume_from=None):
     MODELS_DIR.mkdir(parents=True, exist_ok=True)
     LOGS_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -30,6 +30,13 @@ def main(epochs, batch_size, learning_rate):
     print("Class weights:", class_weights)
 
     model = build_model()
+    if resume_from:
+        # Load weights only — the AdamW momentum/variance state from the
+        # interrupted run isn't preserved, so training briefly re-warms up.
+        # A lower default LR (see --lr) keeps that re-warmup from
+        # clobbering the already-trained weights.
+        model.load_weights(resume_from)
+        print(f"Resumed weights from {resume_from}")
     model.compile(
         optimizer=tf.keras.optimizers.AdamW(learning_rate=learning_rate, weight_decay=1e-4),
         loss=tf.keras.losses.CategoricalCrossentropy(label_smoothing=0.1),
@@ -74,5 +81,6 @@ if __name__ == "__main__":
     parser.add_argument("--epochs", type=int, default=80)
     parser.add_argument("--batch-size", type=int, default=64)
     parser.add_argument("--lr", type=float, default=1e-3)
+    parser.add_argument("--resume-from", type=str, default=None)
     args = parser.parse_args()
-    main(args.epochs, args.batch_size, args.lr)
+    main(args.epochs, args.batch_size, args.lr, args.resume_from)
